@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kim Derse Girmek İster? 🎓</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Start Screen */
+        .start-screen {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .start-screen h1 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .start-screen p {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Game Screen */
+        .game-screen {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .game-header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .score-timer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .score {
+            font-size: 1.5em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .timer {
+            font-size: 2em;
+            color: #ff6b6b;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        .timer.warning {
+            color: #ff0000;
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+
+        .question-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transform: perspective(1000px) rotateX(2deg);
+            transition: all 0.3s;
+        }
+
+        .question-card:hover {
+            transform: perspective(1000px) rotateX(0deg);
+        }
+
+        .question-number {
+            color: #667eea;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .options {
+            display: grid;
+            gap: 15px;
+        }
+
+        .options * {
+            margin: 0;
+            padding: 0;
+        }
+
+        .option-btn {
+            background: white;
+            border: 3px solid #667eea;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s, transform 0.3s;
+            position: relative;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            outline: none;
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            word-wrap: break-word;
+            white-space: normal;
+            line-height: 1.4;
+            will-change: auto;
+        }
+
+        .option-btn:focus {
+            outline: none;
+        }
+
+        .option-btn:hover:not(.disabled):not(.selected):not(.correct):not(.wrong) {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .option-btn:active:not(.disabled):not(.selected):not(.correct):not(.wrong) {
+            transform: scale(0.98);
+        }
+
+        .option-btn.selected {
+            background: #ffd93d;
+            border-color: #ffd93d;
+            transform: scale(1.05);
+        }
+
+        .option-btn.correct {
+            background: #51cf66;
+            border-color: #51cf66;
+            color: white;
+            animation: correctPulse 0.5s;
+        }
+
+        .option-btn.wrong {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+            color: white;
+            animation: wrongShake 0.5s;
+        }
+
+        .option-btn.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .jokers {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .joker-btn {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #ffd93d;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .joker-btn:hover:not(:disabled) {
+            background: #ffd93d;
+            transform: translateY(-3px);
+        }
+
+        .joker-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Feedback */
+        .feedback {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: bounceIn 0.5s;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .feedback.correct {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+            color: white;
+        }
+
+        .feedback.wrong {
+            background: linear-gradient(135deg, #ff6b6b, #fa5252);
+            color: white;
+        }
+
+        /* Final Screen */
+        .final-screen {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .final-screen.pass {
+            background: linear-gradient(135deg, #51cf66, #37b24d);
+            color: white;
+        }
+
+        .final-screen.fail {
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .final-screen h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .final-screen .final-score {
+            font-size: 3em;
+            margin: 20px 0;
+        }
+
+        .final-screen .datetime {
+            font-size: 1.3em;
+            margin: 20px 0;
+            opacity: 0.9;
+        }
+
+        .final-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .final-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .final-screen.pass .final-btn {
+            background: white;
+            color: #37b24d;
+        }
+
+        /* Audience Chart */
+        .audience-chart {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .chart-title {
+            text-align: center;
+            font-size: 1.3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .chart-bars {
+            display: grid;
+            gap: 10px;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-label {
+            width: 30px;
+            font-weight: bold;
+        }
+
+        .chart-fill-container {
+            flex: 1;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chart-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 1s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .start-screen h1 {
+                font-size: 1.8em;
+            }
+            .question-text {
+                font-size: 1.2em;
+            }
+            .option-btn {
+                font-size: 1em;
+                padding: 12px 15px;
+                min-height: 45px;
+            }
+            .option-btn:hover:not(.disabled):not(.selected):not(.correct):not(.wrong) {
+                background: white;
+                color: inherit;
+                transform: none;
+            }
+            .jokers {
+                flex-wrap: wrap;
+            }
+            .joker-btn {
+                font-size: 0.9em;
+                padding: 8px 15px;
+            }
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            .option-btn:hover:not(.disabled):not(.selected):not(.correct):not(.wrong) {
+                background: white;
+                color: inherit;
+                transform: none;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .container {
+                padding: 10px;
+            }
+            .question-card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="three-canvas"></canvas>
+    
+    <div class="container">
+        <!-- Start Screen -->
+        <div class="screen active" id="startScreen">
+            <div class="start-screen">
+                <h1>🎓 Kim Derse Girmek İster?</h1>
+                <p><strong>Geç Kalanlar İçin Son Çıkış!</strong></p>
+                <p>Soruları bil, barajı geç ve derse girmeye hak kazan!</p>
+                <p>⏱️ Her soru 10 saniye<br>
+                🎯 Baraj: 50 puan<br>
+                💡 3 joker hakkın var</p>
+                <p style="color: #ff0000; font-weight: bold; font-size: 1.6em; margin-top: 15px; letter-spacing: 2px;">BİL, GİR</p>
+                <button class="start-btn" onclick="startGame()">Hazır mısın? 🚀</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="screen" id="gameScreen">
+            <div class="game-screen">
+                <div class="game-header">
+                    <div class="score-timer-row">
+                        <div class="score">Puan: <span id="score">0</span></div>
+                        <div class="timer" id="timer">10</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressBar"></div>
+                    </div>
+                </div>
+
+                <div class="jokers" id="jokersContainer">
+                    <button class="joker-btn" id="fiftyFifty" onclick="useFiftyFifty()">50:50</button>
+                    <button class="joker-btn" id="doubleAnswer" onclick="useDoubleAnswer()">Çift Cevap</button>
+                    <button class="joker-btn" id="askAudience" onclick="askAudience()">Seyirciye Sor</button>
+                </div>
+
+                <div id="audienceChart"></div>
+                <div id="feedbackDiv"></div>
+
+                <div class="question-card">
+                    <div class="question-number" id="questionNumber">Soru 1/12</div>
+                    <div class="question-text" id="questionText"></div>
+                    <div class="options" id="optionsContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Screen -->
+        <div class="screen" id="finalScreen">
+            <div class="final-screen">
+                <h2 id="finalMessage"></h2>
+                <div id="clickEnter" style="color: #ff0000; font-weight: bold; font-size: 1.8em; margin: 15px 0; letter-spacing: 2px; display: none;">TIKLA, GİR</div>
+                <div class="final-score">🎯 <span id="finalScore"></span> Puan</div>
+                <div class="datetime" id="datetime"></div>
+                <button class="final-btn" onclick="restartGame()">🔄 Tekrar Oyna</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === SORU HAVUZU ===
+        const questionPool = {
+            easy: [
+                {question: "Üreme sağlığı hizmetlerinin temel amacı nedir?", options: ["Sadece hastalık tedavisi", "Sağlıklı nesiller yetiştirmek", "Nüfusu azaltmak", "Sadece yaşlı bakımı"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte annenin beslenmesi kimin sağlığını etkiler?", options: ["Sadece anneyi", "Sadece bebeği", "Hem anne hem bebeği", "Hiç kimseyi"], correctIndex: 2, difficulty: "easy"},
+                {question: "Laktasyon ne anlama gelir?", options: ["Doğum yapmak", "Süt salgılamak", "Gebe kalmak", "Adet görmek"], correctIndex: 1, difficulty: "easy"},
+                {question: "Normal bir gebelik yaklaşık kaç hafta sürer?", options: ["30", "40", "50", "20"], correctIndex: 1, difficulty: "easy"},
+                {question: "Aile planlamasının temel amacı nedir?", options: ["Çocuk sayısını sınırlamak", "İstediği zamanda çocuk sahibi olmak", "Hiç çocuk yapmamak", "Nüfusu dondurmak"], correctIndex: 1, difficulty: "easy"},
+                {question: "Kadın hayatının hangi dönemi çocuk doğurma yeteneğinin bittiği evredir?", options: ["Ergenlik", "Puberte", "Menopoz", "Çocukluk"], correctIndex: 2, difficulty: "easy"},
+                {question: "Aşağıdakilerden hangisi bir jinekolojik kanser türüdür?", options: ["Akciğer kanseri", "Rahim ağzı kanseri", "Mide kanseri", "Kemik kanseri"], correctIndex: 1, difficulty: "easy"},
+                {question: "Doğum sonu döneme verilen genel ad nedir?", options: ["Antenatal", "Postpartum", "Prenatal", "İntrapartum"], correctIndex: 1, difficulty: "easy"},
+                {question: "Yeni doğan fizyolojisinde ilk nefes ne zaman başlar?", options: ["Doğumdan 1 gün sonra", "Doğum anında", "Anne karnında", "1 aylıkken"], correctIndex: 1, difficulty: "easy"},
+                {question: "İnfertilite ne demektir?", options: ["Çok çocuk sahibi olmak", "Kısırlık", "Erken doğum", "Normal doğum"], correctIndex: 1, difficulty: "easy"},
+                {question: "Pelvik enfeksiyonlar nerede görülür?", options: ["Baş bölgesinde", "Üreme organlarında", "Ayaklarda", "Ellerde"], correctIndex: 1, difficulty: "easy"},
+                {question: "Fetal sağlık kime aittir?", options: ["Anneye", "Babaya", "Anne karnındaki bebeğe", "Hemşireye"], correctIndex: 2, difficulty: "easy"},
+                {question: "Doğum eylemi sırasında anneye kim bakım verir?", options: ["Mühendis", "Hemşire/Ebe", "Avukat", "Muhasebeci"], correctIndex: 1, difficulty: "easy"},
+                {question: "Üreme sistemi anatomisi neyi inceler?", options: ["Kalbi", "Üreme organlarını", "Akciğeri", "Beyni"], correctIndex: 1, difficulty: "easy"},
+                {question: "Pandemi döneminde kadın sağlığı önemsiz midir?", options: ["Evet", "Hayır, özel durumdur", "Sadece yaşlılar önemlidir", "Sadece erkekler önemlidir"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte kilo alımı normal midir?", options: ["Hayır, yasaktır", "Evet, fizyolojiktir", "Sadece ilk ay normaldir", "Tehlikelidir"], correctIndex: 1, difficulty: "easy"},
+                {question: "Aşağıdakilerden hangisi bir doğum yöntemi değildir?", options: ["Vajinal doğum", "Sezaryen", "Gastroskopi", "Suda doğum"], correctIndex: 2, difficulty: "easy"},
+                {question: "Bebeklerin doğumdan sonraki ilk besini ne olmalıdır?", options: ["Su", "İnek sütü", "Anne sütü", "Meyve suyu"], correctIndex: 2, difficulty: "easy"},
+                {question: "Jinekolojik muayene kime yapılır?", options: ["Erkeklere", "Kadınlara", "Çocuklara", "Sadece yaşlılara"], correctIndex: 1, difficulty: "easy"},
+                {question: "Üreme siklusu neyi ifade eder?", options: ["Kalp atışını", "Adet döngüsünü", "Yürümeyi", "Uykuyu"], correctIndex: 1, difficulty: "easy"},
+                {question: "Adet görmeme durumuna ne ad verilir?", options: ["Menoraji", "Amenore", "Dismenore", "Polimenore"], correctIndex: 1, difficulty: "easy"},
+                {question: "Doğumdan sonraki ilk süte ne denir?", options: ["Laktoz", "Kolostrum", "Protein", "Plazma"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte hangi vitaminin eksikliği nöral tüp defektine yol açabilir?", options: ["C Vitamini", "Folik Asit", "D Vitamini", "E Vitamini"], correctIndex: 1, difficulty: "easy"},
+                {question: "Cinsel sağlık eğitimi neyi hedefler?", options: ["Sadece korunmayı", "Sağlıklı ve güvenli cinsel yaşamı", "Yasakları", "Nüfus artışını"], correctIndex: 1, difficulty: "easy"},
+                {question: "Fetal kalp atımı yaklaşık kaçıncı haftalarda duyulabilir?", options: ["2. hafta", "10-12. hafta", "30. hafta", "40. hafta"], correctIndex: 1, difficulty: "easy"},
+                {question: "Doğum sonrası rahimin eski haline dönmesine ne denir?", options: ["İnvolüsyon", "Laktasyon", "Ovülasyon", "Menopoz"], correctIndex: 0, difficulty: "easy"},
+                {question: "Aşağıdakilerden hangisi bariyer yöntemdir?", options: ["Hap", "Kondom (Prezervatif)", "İğne", "İmplant"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelik öncesi bakımın temel amacı nedir?", options: ["Bebek ismi seçmek", "Riskleri önceden belirlemek", "Sadece hastaneyi seçmek", "İşe ara vermek"], correctIndex: 1, difficulty: "easy"},
+                {question: "Vajinal akıntının rengi ne zaman doktora başvurmayı gerektirir?", options: ["Şeffaf olduğunda", "Kötü kokulu ve renkli olduğunda", "Kokusuz olduğunda", "Az olduğunda"], correctIndex: 1, difficulty: "easy"},
+                {question: "Kadın hayatının ergenlikten önceki dönemi hangisidir?", options: ["Senaryum", "Çocukluk", "Klimakterium", "Maturite"], correctIndex: 1, difficulty: "easy"},
+                {question: "Yumurtalıkların tıbbi adı nedir?", options: ["Uterus", "Over", "Serviks", "Vajina"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte diş sağlığı neden önemlidir?", options: ["Estetik için", "Enfeksiyon riski için", "Sadece kalsiyum için", "Konuşmak için"], correctIndex: 1, difficulty: "easy"},
+                {question: "Menopoz tanısı için ne kadar süre adet görmemek gerekir?", options: ["1 ay", "12 ay (1 yıl)", "3 ay", "5 ay"], correctIndex: 1, difficulty: "easy"},
+                {question: "Bebek dostu hastane neyi destekler?", options: ["Mama kullanımını", "Anne sütünü", "Erken taburculuğu", "Ücretli bakımı"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte bacak krampları neden olabilir?", options: ["Çok yürümek", "Kalsiyum/Magnezyum dengesizliği", "Ayakkabı seçimi", "Uykusuzluk"], correctIndex: 1, difficulty: "easy"},
+                {question: "Uterus'un (rahim) temel görevi nedir?", options: ["Kan süzmek", "Bebeği taşımak", "Sindirim yapmak", "Nefes almak"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte sigara kullanımı kime zarar verir?", options: ["Sadece anneye", "Sadece bebeğe", "Hem anne hem bebeğe", "Hiç kimseye"], correctIndex: 2, difficulty: "easy"},
+                {question: "Doğum sancıları neyin göstergesidir?", options: ["Uykusuzluğun", "Doğumun başladığının", "Acıktığının", "Yorulduğunun"], correctIndex: 1, difficulty: "easy"},
+                {question: "Bebeğin anne karnındaki besin kaynağı (eş) hangisidir?", options: ["Kalp", "Plasenta", "Mide", "Akciğer"], correctIndex: 1, difficulty: "easy"},
+                {question: "Bebeklerin ilk 6 ay sadece neyle beslenmesi önerilir?", options: ["Su", "Mama", "Anne sütü", "Meyve suyu"], correctIndex: 2, difficulty: "easy"},
+                {question: "Kendi kendine meme muayenesi neyi amaçlar?", options: ["Tedavi etmeyi", "Erken tanıyı", "Kilo vermeyi", "Kas yapmayı"], correctIndex: 1, difficulty: "easy"},
+                {question: "Menopoz döneminde ne sona erer?", options: ["Uyku", "Üreme yeteneği", "Hafıza", "Hareket"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte neden düzenli kontrol yapılır?", options: ["Hastane gezmek için", "Sağlığı korumak için", "Sadece tartılmak için", "İlaç yazdırmak için"], correctIndex: 1, difficulty: "easy"},
+                {question: "Emzirme döneminde annenin sıvı alımı nasıl olmalıdır?", options: ["Azaltılmalı", "Artırılmalı", "Değişmemeli", "Sadece çay içilmeli"], correctIndex: 1, difficulty: "easy"},
+                {question: "Sezaryen nedir?", options: ["Bir ilaç", "Cerrahi doğum yöntemi", "Bir vitamin", "Bebek kıyafeti"], correctIndex: 1, difficulty: "easy"},
+                {question: "Vajinal sağlık için neye dikkat edilmelidir?", options: ["Şekerli gıdaya", "Hijyen ve pamuklu iç çamaşırı", "Az su içmeye", "Dar kıyafetlere"], correctIndex: 1, difficulty: "easy"},
+                {question: "Bebekler doğduktan hemen sonra neden ağlar?", options: ["Acıktığı için", "Akciğerlerin açılması için", "Üzüldüğü için", "Korktuğu için"], correctIndex: 1, difficulty: "easy"},
+                {question: "Aile planlaması sadece kadınları mı ilgilendirir?", options: ["Evet", "Hayır, her iki eşi de", "Sadece doktoru", "Sadece yaşlıları"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte kabızlığı önlemek için ne tüketilmelidir?", options: ["Bol şekerli gıda", "Lifli gıdalar ve su", "Hamur işleri", "Sadece et"], correctIndex: 1, difficulty: "easy"},
+                {question: "Ebelerin temel görevi nedir?", options: ["İlaç üretmek", "Anne ve bebek sağlığını korumak", "Ameliyat yapmak", "Yemek pişirmek"], correctIndex: 1, difficulty: "easy"},
+                {question: "Hamilelikte spor yapılır mı?", options: ["Kesinlikle yasak", "Doktor onayıyla hafif egzersiz", "Sadece ağır spor", "Hiç fark etmez"], correctIndex: 1, difficulty: "easy"},
+                {question: "Doğum sonrası depresyon geçici midir?", options: ["Hayır, kalıcıdır", "Evet, destekle geçer", "Sadece yaşlılarda olur", "Bir hastalık değildir"], correctIndex: 1, difficulty: "easy"},
+                {question: "Üreme organlarının anatomisini bilmek neden önemlidir?", options: ["Ezber yapmak için", "Sağlığı anlamak ve korumak için", "Sınavdan geçmek için", "Gerekli değildir"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte folik asit neden kullanılır?", options: ["Saç uzatmak için", "Bebek gelişimi için", "Kilo almak için", "Uyku için"], correctIndex: 1, difficulty: "easy"},
+                {question: "Bebek dostu hastanelerde ne önceliklidir?", options: ["Pahalı oda", "Emzirme desteği", "Çok ziyaretçi", "Hızlı taburcu"], correctIndex: 1, difficulty: "easy"},
+                {question: "Cinsel sağlık eğitimi hangi yaş grubuna yöneliktir?", options: ["Sadece yaşlılara", "Tüm yaş gruplarına", "Sadece evlilere", "Sadece erkeklere"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelik öncesi bakımın ana odak noktası nedir?", options: ["Doğum günü seçmek", "Anne adayını hazırlamak", "Sadece bebek kıyafeti", "Tatil planı"], correctIndex: 1, difficulty: "easy"},
+                {question: "Gebelikte alkol kullanımı neye sebep olabilir?", options: ["Bebeğin zeki olmasına", "Gelişim geriliğine", "Daha hızlı büyümeye", "Hiçbir şeye"], correctIndex: 1, difficulty: "easy"},
+                {question: "Emzirme sırasında annenin dinlenmesi neden önemlidir?", options: ["Süt verimini artırmak için", "Daha çok uyumak için", "Kilo vermek için", "Spor yapmak için"], correctIndex: 0, difficulty: "easy"},
+                {question: "Yeni doğan bebeğin ilk aşısı genellikle hangisidir?", options: ["Grip", "Hepatit B", "Suçiçeği", "Kuduz"], correctIndex: 1, difficulty: "easy"},
+                {question: "Rahim ağzı tarama testi (Smear) ne kadar sürede bir yapılmalıdır?", options: ["Her gün", "Doktorun önerdiği aralıklarla", "10 yılda bir", "Sadece doğumda"], correctIndex: 1, difficulty: "easy"}
+            ],
+            hard: [
+                {question: "Riskli gebeliklerde takip sıklığı nasıldır?", options: ["Ayda bir yeterlidir", "Daha sık takip gerektirir", "Hiç takip gerekmez", "Sadece doğumda gelinir"], correctIndex: 1, difficulty: "hard"},
+                {question: "Fetal sağlığın değerlendirilmesinde kullanılan non-invaziv test hangisidir?", options: ["Ameliyat", "NST (Non-stress test)", "Tansiyon ölçümü", "Kan grubu testi"], correctIndex: 1, difficulty: "hard"},
+                {question: "Pelvik destek yapılarının bozulması neye yol açabilir?", options: ["Baş ağrısına", "Organ sarkmasına", "İşitme kaybına", "Görme bozukluğuna"], correctIndex: 1, difficulty: "hard"},
+                {question: "Aşağıdakilerden hangisi bir üreme siklusu anomalisidir?", options: ["Düzenli adet", "Amenore (Adet yokluğu)", "Normal uyku", "Sağlıklı beslenme"], correctIndex: 1, difficulty: "hard"},
+                {question: "Benign tümör ne anlama gelir?", options: ["Kötü huylu", "İyi huylu", "Bulaşıcı", "Genetik"], correctIndex: 1, difficulty: "hard"},
+                {question: "Postpartum dönemde en büyük risk hangisidir?", options: ["Grip", "Kanama", "Susuzluk", "Uykusuzluk"], correctIndex: 1, difficulty: "hard"},
+                {question: "İnfertilite teşhisi için korunmasız ilişki süresi ne kadar olmalıdır?", options: ["1 hafta", "1 ay", "1 yıl", "5 yıl"], correctIndex: 2, difficulty: "hard"},
+                {question: "Gebelikte \"Preeklampsi\" hangi sistemle ilgilidir?", options: ["Sindirim", "Boşaltım", "Kan basıncı/Dolaşım", "Solunum"], correctIndex: 2, difficulty: "hard"},
+                {question: "Yeni doğan fizyolojisinde \"Apgar Skoru\" ne için kullanılır?", options: ["Boy ölçümü", "Bebeğin sağlık durumu", "Zeka testi", "İsim koyma"], correctIndex: 1, difficulty: "hard"},
+                {question: "Malign jinekolojik kanser ne demektir?", options: ["İyileşmeyen yara", "Kötü huylu kanser", "Basit kist", "Alerji"], correctIndex: 1, difficulty: "hard"},
+                {question: "Doğumun evrelerinden \"Plasentanın ayrılması\" kaçıncı evredir?", options: ["1. evre", "2. evre", "3. evre", "4. evre"], correctIndex: 2, difficulty: "hard"},
+                {question: "Gebelikte fizyolojik anemi neden olur?", options: ["Demir eksikliği", "Plazma hacminin artması", "Çok su içmek", "Az yemek"], correctIndex: 1, difficulty: "hard"},
+                {question: "Riskli doğum eyleminde hangi müdahale gerekebilir?", options: ["Masaj", "Acil Sezaryen", "Kitap okumak", "Yürüyüş"], correctIndex: 1, difficulty: "hard"},
+                {question: "Jinekolojik tanıda \"Smear Testi\" neyi tarar?", options: ["Meme kanseri", "Rahim ağzı kanseri", "Over kanseri", "Kolon kanseri"], correctIndex: 1, difficulty: "hard"},
+                {question: "Hangi durum \"Özel Durumlarda Kadın Sağlığı\" kapsamına girer?", options: ["Tatil", "Deprem ve afetler", "Alışveriş", "Düğün"], correctIndex: 1, difficulty: "hard"},
+                {question: "Laktasyonun devamını sağlayan en güçlü uyaran nedir?", options: ["Vitaminler", "Bebeğin emmesi", "Sıcak su", "Dinlenmek"], correctIndex: 1, difficulty: "hard"},
+                {question: "Endometriozis hangi sistemin hastalığıdır?", options: ["Boşaltım", "Üreme", "Sinir", "İskelet"], correctIndex: 1, difficulty: "hard"},
+                {question: "Ebeveynliğe uyum süreci ne zaman başlar?", options: ["Çocuk okula gidince", "Gebelikte başlar", "18 yaşından sonra", "Sadece doğum anında"], correctIndex: 1, difficulty: "hard"},
+                {question: "Pelvik enfeksiyonlarda en sık görülen belirti nedir?", options: ["Öksürük", "Pelvik ağrı", "Saç dökülmesi", "Tırnak kırılması"], correctIndex: 1, difficulty: "hard"},
+                {question: "Fetal iyilik hali değerlendirmesinde \"Biyofizik Profil\" neyi içerir?", options: ["Annenin kilosunu", "Bebeğin hareket ve tonusunu", "Babanın yaşını", "Hastane oda numarasını"], correctIndex: 1, difficulty: "hard"},
+                {question: "Ektopik gebelik (dış gebelik) en sık nerede görülür?", options: ["Karın boşluğu", "Fallop tüpleri", "Serviks", "Yumurtalıklar"], correctIndex: 1, difficulty: "hard"},
+                {question: "Puerperal sepsis nedir?", options: ["Doğum sonu neşesi", "Doğum sonu enfeksiyonu", "Aşırı süt gelmesi", "Bebek uykusuzluğu"], correctIndex: 1, difficulty: "hard"},
+                {question: "Gestasyonel Diyabet ne zaman ortaya çıkar?", options: ["Doğumdan sonra", "Gebelik sırasında", "Ergenlikte", "Menopozda"], correctIndex: 1, difficulty: "hard"},
+                {question: "Amniyotik sıvı azlığına ne denir?", options: ["Polihidramniyos", "Oligohidramniyos", "Hidrosefali", "Anemi"], correctIndex: 1, difficulty: "hard"},
+                {question: "\"Klimakterium\" hangi geçiş dönemini ifade eder?", options: ["Ergenliğe geçiş", "Üreme döneminden yaşlılığa geçiş", "Çocukluğa geçiş", "Gebeliğe geçiş"], correctIndex: 1, difficulty: "hard"},
+                {question: "Dismenore neyi ifade eder?", options: ["Aşırı kanama", "Ağrılı adet görme", "Adet düzensizliği", "Erken menopoz"], correctIndex: 1, difficulty: "hard"},
+                {question: "Pelvik İnflamatuar Hastalık (PID) genellikle hangi organları etkiler?", options: ["Sadece dış genital", "Üst üreme organları (uterus, tüpler)", "İdrar yolları", "Böbrekler"], correctIndex: 1, difficulty: "hard"},
+                {question: "Hangi durum bir \"Riskli Doğum Eylemi\" göstergesidir?", options: ["Düzenli kasılmalar", "Fetal distres (bebekte sıkıntı)", "Annenin sakinliği", "Normal kan basıncı"], correctIndex: 1, difficulty: "hard"},
+                {question: "Yeni doğanda \"İkter\" (Sarılık) hangi maddenin birikmesiyle olur?", options: ["Glikoz", "Bilirubin", "Kalsiyum", "Demir"], correctIndex: 1, difficulty: "hard"},
+                {question: "Histerektomi operasyonu nedir?", options: ["Memenin alınması", "Rahmin alınması", "Yumurtalık kisti", "Safra kesesi ameliyatı"], correctIndex: 1, difficulty: "hard"},
+                {question: "Üreme siklusunda \"Ovülasyon\" hangi hormonun artışıyla tetiklenir?", options: ["İnsülin", "LH (Lüteinizan Hormon)", "Adrenalin", "Kortizol"], correctIndex: 1, difficulty: "hard"},
+                {question: "Aşağıdakilerden hangisi bir \"Benign\" (İyi Huylu) oluşumdur?", options: ["Serviks Kanseri", "Myom", "Endometrium Kanseri", "Koryokarsinom"], correctIndex: 1, difficulty: "hard"},
+                {question: "İnfertilite tedavisinde kullanılan \"Tüp Bebek\" yönteminin kısaltması nedir?", options: ["NST", "IVF", "KET", "MR"], correctIndex: 1, difficulty: "hard"},
+                {question: "Gebelikte \"Pika\" ne anlama gelir?", options: ["Aşırı yemek", "Besin olmayan maddeleri yeme isteği", "Hiç yemek yememe", "Sürekli uyuma"], correctIndex: 1, difficulty: "hard"},
+                {question: "Doğal afetlerde kadın sağlığı neden önceliklidir?", options: ["Daha çok yemek yedikleri için", "Üreme sağlığı ve hijyen ihtiyaçları için", "Sadece fiziksel güçleri için", "Daha hızlı koştukları için"], correctIndex: 1, difficulty: "hard"},
+                {question: "Ektopik gebelikte (dış gebelik) embriyo nereye yerleşir?", options: ["Rahim içi", "Rahim dışı (tüpler vb.)", "Mide", "İdrar torbası"], correctIndex: 1, difficulty: "hard"},
+                {question: "Postpartum (doğum sonu) kanama en çok ne zaman görülür?", options: ["İlk 24 saat", "1 ay sonra", "1 yıl sonra", "Gebelikte"], correctIndex: 0, difficulty: "hard"},
+                {question: "Preeklampsi (gebelik zehirlenmesi) temel belirtisi nedir?", options: ["Düşük tansiyon", "Yüksek tansiyon ve ödem", "Saç dökülmesi", "Kulak ağrısı"], correctIndex: 1, difficulty: "hard"},
+                {question: "Amniyosentez işlemi ne için yapılır?", options: ["Kilo ölçümü", "Genetik tanı", "Kan grubu belirleme", "Boy ölçümü"], correctIndex: 1, difficulty: "hard"},
+                {question: "Prolaktin hormonunun temel görevi nedir?", options: ["Şeker ölçmek", "Süt üretimini sağlamak", "Boy uzatmak", "Görmeyi sağlamak"], correctIndex: 1, difficulty: "hard"},
+                {question: "HPV aşısı hangi kanseri önlemede etkilidir?", options: ["Akciğer", "Rahim ağzı (Serviks)", "Karaciğer", "Mide"], correctIndex: 1, difficulty: "hard"},
+                {question: "Pelvik İnflamatuar Hastalık (PID) temel nedeni nedir?", options: ["Vitamin eksikliği", "Enfeksiyonlar", "Çok su içmek", "Spor yapmak"], correctIndex: 1, difficulty: "hard"},
+                {question: "İnfertilite (kısırlık) tanısı için çiftler ne kadar beklemelidir?", options: ["1 ay", "12 ay düzenli ilişki", "5 yıl", "1 hafta"], correctIndex: 1, difficulty: "hard"},
+                {question: "Doğumun 2. evresinde ne gerçekleşir?", options: ["Sancıların başlaması", "Bebeğin doğumu", "Sütün gelmesi", "Uykunun gelmesi"], correctIndex: 1, difficulty: "hard"},
+                {question: "Endometrium nedir?", options: ["Kemik dokusu", "Rahim iç tabakası", "Beyin zarı", "Kas lifi"], correctIndex: 1, difficulty: "hard"},
+                {question: "Mastit nedir?", options: ["Ayak ağrısı", "Meme dokusu iltihabı", "Göz enfeksiyonu", "Diş çürüğü"], correctIndex: 1, difficulty: "hard"},
+                {question: "RIA (Spiral) nereye uygulanır?", options: ["Kola", "Rahim içine", "Karına", "Ağza"], correctIndex: 1, difficulty: "hard"},
+                {question: "Yeni doğan sarılığında hangi madde yükselir?", options: ["Glikoz", "Bilirubin", "Protein", "Vitamin C"], correctIndex: 1, difficulty: "hard"},
+                {question: "Üreme siklusunda \"ovülasyon\" (yumurtlama) kaçıncı günde olur?", options: ["1. gün", "Yaklaşık 14. gün", "28. gün", "40. gün"], correctIndex: 1, difficulty: "hard"},
+                {question: "Polikistik Over Sendromu neyi etkiler?", options: ["Duymayı", "Hormonal denge ve adet düzenini", "Yürümeyi", "Görmeyi"], correctIndex: 1, difficulty: "hard"},
+                {question: "Fetal kalp hızı normalde dakikada kaçtır?", options: ["60-80", "120-160", "200-250", "20-40"], correctIndex: 1, difficulty: "hard"},
+                {question: "Lohusalık (puerperium) süresi ne kadardır?", options: ["1 hafta", "6 hafta (42 gün)", "1 yıl", "9 ay"], correctIndex: 1, difficulty: "hard"},
+                {question: "Hangi durum acil jinekolojik müdahale gerektirir?", options: ["Hafif akıntı", "Aşırı ve durmayan kanama", "Normal adet", "Yorgunluk"], correctIndex: 1, difficulty: "hard"},
+                {question: "Afetlerde kadın sağlığı için öncelikli ihtiyaç nedir?", options: ["Makyaj malzemesi", "Hijyenik ped ve temiz su", "Kitap", "Oyuncak"], correctIndex: 1, difficulty: "hard"},
+                {question: "Histerektomi hangi organın alınmasıdır?", options: ["Böbrek", "Rahim", "Mide", "Dalak"], correctIndex: 1, difficulty: "hard"},
+                {question: "Fetal iyilik hali testlerinden NST'de \"reaktif\" sonuç neyi ifade eder?", options: ["Bebeğin uykuda olduğunu", "Bebeğin sağlıklı olduğunu", "Acil doğum gerektiğini", "Suyun azaldığını"], correctIndex: 1, difficulty: "hard"},
+                {question: "Tokoliz tedavisi hangi durumda uygulanır?", options: ["Gün aşımında", "Erken doğum eylemini durdurmak için", "Sütü artırmak için", "Tansiyon düşürmek için"], correctIndex: 1, difficulty: "hard"},
+                {question: "Postpartum (doğum sonu) enfeksiyonlarda en sık görülen bulgu nedir?", options: ["Düşük ateş", "38 derece ve üzeri ateş", "Sadece iştahsızlık", "Sadece yorgunluk"], correctIndex: 1, difficulty: "hard"},
+                {question: "Şeker yükleme testi (OGTT) gebeliğin hangi haftalarında yapılır?", options: ["10-12. hafta", "24-28. hafta", "36-38. hafta", "Sadece 1. hafta"], correctIndex: 1, difficulty: "hard"}
+            ]
+        };
+
+        // === GAME STATE ===
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeLeft = 10;
+        let timerInterval = null;
+        let selectedQuestions = [];
+        let jokers = {
+            fiftyFifty: true,
+            doubleAnswer: true,
+            askAudience: true
+        };
+        let doubleAnswerMode = false;
+        let firstChoice = null;
+        let isAnswering = false;
+
+        // === AUDIO CONTEXT ===
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency, duration, type = 'sine') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playCorrectSound() {
+            playSound(523.25, 0.2);
+            setTimeout(() => playSound(659.25, 0.2), 100);
+            setTimeout(() => playSound(783.99, 0.3), 200);
+        }
+
+        function playWrongSound() {
+            playSound(200, 0.5, 'sawtooth');
+        }
+
+        function playTickSound() {
+            playSound(800, 0.05);
+        }
+
+        function playWarningSound() {
+            playSound(440, 0.1);
+        }
+
+        // === THREE.JS BACKGROUND ===
+        function initThreeJS() {
+            const canvas = document.getElementById('three-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.position.z = 5;
+
+            // Create floating particles
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            for (let i = 0; i < 200; i++) {
+                vertices.push(
+                    Math.random() * 20 - 10,
+                    Math.random() * 20 - 10,
+                    Math.random() * 20 - 10
+                );
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            
+            const material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+            const particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                particles.rotation.x += 0.001;
+                particles.rotation.y += 0.002;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        initThreeJS();
+
+        // === GAME FUNCTIONS ===
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function selectQuestions() {
+            const easyShuffled = shuffleArray(questionPool.easy);
+            const hardShuffled = shuffleArray(questionPool.hard);
+            
+            selectedQuestions = [
+                ...easyShuffled.slice(0, 4),
+                ...hardShuffled.slice(0, 8)
+            ];
+        }
+
+        function startGame() {
+            selectQuestions();
+            currentQuestionIndex = 0;
+            score = 0;
+            jokers = { fiftyFifty: true, doubleAnswer: true, askAudience: true };
+            
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= selectedQuestions.length) {
+                endGame();
+                return;
+            }
+
+            isAnswering = false;
+            doubleAnswerMode = false;
+            firstChoice = null;
+            
+            const question = selectedQuestions[currentQuestionIndex];
+            const pointValue = currentQuestionIndex < 4 ? 5 : 10;
+            
+            // Şıkları karıştır ve doğru cevabın yeni pozisyonunu bul
+            const correctAnswer = question.options[question.correctIndex];
+            const shuffledOptions = shuffleArray(question.options);
+            const newCorrectIndex = shuffledOptions.indexOf(correctAnswer);
+            
+            // Karıştırılmış bilgileri geçici olarak sakla
+            question.shuffledOptions = shuffledOptions;
+            question.shuffledCorrectIndex = newCorrectIndex;
+            
+            document.getElementById('questionNumber').textContent = `Soru ${currentQuestionIndex + 1}/12 (${pointValue} puan)`;
+            document.getElementById('questionText').textContent = question.question;
+            document.getElementById('score').textContent = score;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            optionsContainer.style.cssText = ''; // Container stillerini temizle
+            
+            // Fragment kullanarak tüm button'ları aynı anda ekle
+            const fragment = document.createDocumentFragment();
+            
+            shuffledOptions.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.setAttribute('type', 'button');
+                btn.setAttribute('tabindex', '-1'); // Tab focus'u engelle
+                btn.onclick = () => selectAnswer(index);
+                btn.style.cssText = ''; // Tüm inline stilleri temizle
+                fragment.appendChild(btn);
+            });
+            
+            optionsContainer.appendChild(fragment);
+
+            updateProgress();
+            startTimer();
+            clearFeedback();
+            clearAudienceChart();
+        }
+
+        function selectAnswer(index) {
+            if (isAnswering) return;
+
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            if (doubleAnswerMode) {
+                if (firstChoice === null) {
+                    firstChoice = index;
+                    buttons[index].classList.add('selected');
+                } else if (firstChoice === index) {
+                    return;
+                } else {
+                    isAnswering = true;
+                    clearInterval(timerInterval);
+                    
+                    const question = selectedQuestions[currentQuestionIndex];
+                    const correct = question.shuffledCorrectIndex;
+                    
+                    if (firstChoice === correct || index === correct) {
+                        handleCorrectAnswer(buttons);
+                    } else {
+                        handleWrongAnswer(buttons, correct);
+                    }
+                }
+            } else {
+                isAnswering = true;
+                clearInterval(timerInterval);
+                
+                const question = selectedQuestions[currentQuestionIndex];
+                const correct = question.shuffledCorrectIndex;
+                
+                if (index === correct) {
+                    handleCorrectAnswer(buttons);
+                } else {
+                    handleWrongAnswer(buttons, correct);
+                }
+            }
+        }
+
+        function handleCorrectAnswer(buttons) {
+            const question = selectedQuestions[currentQuestionIndex];
+            const pointValue = currentQuestionIndex < 4 ? 5 : 10;
+            score += pointValue;
+            
+            buttons[question.shuffledCorrectIndex].classList.add('correct');
+            playCorrectSound();
+            
+            const messages = ['🎉 Tebrikler!', '✨ Harika gidiyorsun!', '🌟 Mükemmel!', '🏆 Süpersin!'];
+            showFeedback(messages[Math.floor(Math.random() * messages.length)], 'correct');
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1500);
+        }
+
+        function handleWrongAnswer(buttons, correctIndex) {
+            const question = selectedQuestions[currentQuestionIndex];
+            
+            if (doubleAnswerMode && firstChoice !== null) {
+                buttons[firstChoice].classList.add('wrong');
+            }
+            buttons.forEach((btn, i) => {
+                if (i !== correctIndex && (doubleAnswerMode ? (i === firstChoice || btn.classList.contains('selected')) : btn.classList.contains('selected') || (!btn.classList.contains('selected') && i !== correctIndex))) {
+                    if (!btn.classList.contains('selected') && !doubleAnswerMode) return;
+                    btn.classList.add('wrong');
+                }
+            });
+            buttons[correctIndex].classList.add('correct');
+            
+            playWrongSound();
+            
+            const messages = [
+                `❌ Yanlış! Doğru cevap: ${question.shuffledOptions[correctIndex]}`,
+                `😔 Olmadı! Doğru cevap: ${question.shuffledOptions[correctIndex]}`,
+                `💭 Daha dikkatli olmalısın! Doğru cevap: ${question.shuffledOptions[correctIndex]}`
+            ];
+            showFeedback(messages[Math.floor(Math.random() * messages.length)], 'wrong');
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 2000);
+        }
+
+        function startTimer() {
+            timeLeft = 10;
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('timer').classList.remove('warning');
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                
+                if (timeLeft <= 3) {
+                    document.getElementById('timer').classList.add('warning');
+                    playWarningSound();
+                } else {
+                    playTickSound();
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!isAnswering) {
+                        timeOut();
+                    }
+                }
+            }, 1000);
+        }
+
+        function timeOut() {
+            isAnswering = true;
+            const question = selectedQuestions[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            buttons[question.shuffledCorrectIndex].classList.add('correct');
+            playWrongSound();
+            
+            showFeedback(`⏰ Süre doldu! Doğru cevap: ${question.shuffledOptions[question.shuffledCorrectIndex]}`, 'wrong');
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 2000);
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex + 1) / selectedQuestions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function showFeedback(message, type) {
+            const feedbackDiv = document.getElementById('feedbackDiv');
+            feedbackDiv.innerHTML = `<div class="feedback ${type}">${message}</div>`;
+        }
+
+        function clearFeedback() {
+            document.getElementById('feedbackDiv').innerHTML = '';
+        }
+
+        function clearAudienceChart() {
+            document.getElementById('audienceChart').innerHTML = '';
+        }
+
+        // === JOKERS ===
+        function useFiftyFifty() {
+            if (!jokers.fiftyFifty || isAnswering) return;
+            
+            jokers.fiftyFifty = false;
+            document.getElementById('fiftyFifty').disabled = true;
+            
+            const question = selectedQuestions[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            const wrongIndices = [];
+            
+            buttons.forEach((btn, index) => {
+                if (index !== question.shuffledCorrectIndex) {
+                    wrongIndices.push(index);
+                }
+            });
+            
+            const shuffled = shuffleArray(wrongIndices);
+            const toRemove = shuffled.slice(0, 2);
+            
+            toRemove.forEach(index => {
+                buttons[index].classList.add('disabled');
+                buttons[index].onclick = null;
+            });
+            
+            playSound(600, 0.2);
+        }
+
+        function useDoubleAnswer() {
+            if (!jokers.doubleAnswer || isAnswering) return;
+            
+            jokers.doubleAnswer = false;
+            document.getElementById('doubleAnswer').disabled = true;
+            doubleAnswerMode = true;
+            
+            showFeedback('💡 İki cevap seçebilirsin!', 'correct');
+            playSound(700, 0.2);
+        }
+
+        function askAudience() {
+            if (!jokers.askAudience || isAnswering) return;
+            
+            jokers.askAudience = false;
+            document.getElementById('askAudience').disabled = true;
+            
+            const question = selectedQuestions[currentQuestionIndex];
+            const percentages = [0, 0, 0, 0];
+            
+            // Doğru cevaba yüksek yüzde ver (ama %100 değil)
+            const correctPercent = 45 + Math.floor(Math.random() * 26); // 45-70 arası
+            percentages[question.shuffledCorrectIndex] = correctPercent;
+            
+            let remaining = 100 - correctPercent;
+            for (let i = 0; i < 4; i++) {
+                if (i !== question.shuffledCorrectIndex) {
+                    if (remaining > 0) {
+                        const p = Math.floor(Math.random() * (remaining + 1));
+                        percentages[i] = p;
+                        remaining -= p;
+                    }
+                }
+            }
+            
+            // Kalan yüzdeyi dağıt
+            if (remaining > 0) {
+                for (let i = 0; i < 4; i++) {
+                    if (i !== question.shuffledCorrectIndex && remaining > 0) {
+                        percentages[i] += remaining;
+                        break;
+                    }
+                }
+            }
+            
+            const chartHTML = `
+                <div class="audience-chart">
+                    <div class="chart-title">📊 Seyirci Görüşü</div>
+                    <div class="chart-bars">
+                        ${question.shuffledOptions.map((opt, i) => `
+                            <div class="chart-bar">
+                                <div class="chart-label">${String.fromCharCode(65 + i)}</div>
+                                <div class="chart-fill-container">
+                                    <div class="chart-fill" style="width: ${percentages[i]}%">${percentages[i]}%</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('audienceChart').innerHTML = chartHTML;
+            playSound(500, 0.3);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('finalScreen').classList.add('active');
+            
+            const finalScreen = document.querySelector('.final-screen');
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('tr-TR');
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            
+            document.getElementById('finalScore').textContent = score;
+            
+            if (score >= 50) {
+                finalScreen.classList.add('pass');
+                finalScreen.classList.remove('fail');
+                document.getElementById('finalMessage').textContent = '🎉 GİRİŞ HAKKI KAZANDINIZ!';
+                document.getElementById('clickEnter').style.display = 'block';
+                document.getElementById('datetime').textContent = `${dateStr} – ${timeStr}`;
+                playCorrectSound();
+            } else {
+                finalScreen.classList.remove('pass');
+                finalScreen.classList.add('fail');
+                document.getElementById('finalMessage').textContent = '😔 Barajı Geçemediniz';
+                document.getElementById('clickEnter').style.display = 'none';
+                document.getElementById('datetime').textContent = 'Tekrar deneyebilirsin!';
+                playWrongSound();
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('finalScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.add('active');
+        }
+    </script>
+</body>
+</html>
